@@ -1,0 +1,150 @@
+groups:
+  - name: message_observability
+    rules:
+      # Dropped message detection
+      - alert: HighMessageDropRate
+        expr: rate(moe_failures_detected_total[5m]) > 0.1
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'High message drop rate detected'
+          description: 'More than 0.1 failures/sec detected in the last 5 minutes. Check failure stage breakdown.'
+
+      - alert: GatewayPublishFailures
+        expr: rate(moe_failures_by_stage_total{stage="GATEWAY_PUBLISH"}[5m]) > 0.05
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Gateway publish failures elevated'
+          description: 'Messages received by gateway but not published to queue within timeout.'
+
+      - alert: BackendProcessingFailures
+        expr: rate(moe_failures_by_stage_total{stage="BACKEND_PROCESSING"}[5m]) > 0.05
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Backend processing failures'
+          description: 'Messages consumed but processing never completed. Possible LLM crash or timeout.'
+
+      - alert: ChunkEmissionFailures
+        expr: rate(moe_failures_by_stage_total{stage="CHUNK_EMISSION"}[5m]) > 0.05
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'AI chunk emission failures'
+          description: 'Chunks created but not emitted to Redis socket adapter.'
+
+      - alert: ClientDeliveryFailures
+        expr: rate(moe_failures_by_stage_total{stage="CLIENT_DELIVERY"}[5m]) > 0.05
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Client delivery failures'
+          description: 'Chunks delivered to gateway but not reaching client WebSocket.'
+
+      - alert: MissingClientAcks
+        expr: rate(moe_failures_by_stage_total{stage="ACK_MISSING"}[5m]) > 0.1
+        for: 5m
+        labels:
+          severity: info
+        annotations:
+          summary: 'Missing client acknowledgments'
+          description: 'Chunks delivered to client but ACK not received within 10s timeout.'
+
+      - alert: LowAckCompletionRate
+        expr: moe_ack_completion_rate < 95
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'ACK completion rate below 95%'
+          description: 'Clients are not acknowledging delivered chunks. Check client/gateway ACK path. Delivery rate may still be healthy.'
+
+      - alert: LowDeliveryCompletionRate
+        expr: moe_delivery_completion_rate < 95
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Delivery completion rate below 95%'
+          description: 'Chunks are not reaching clients. Investigate gateway/WebSocket delivery.'
+
+      - alert: StuckMessages
+        expr: moe_active_stuck_messages > 10
+        for: 3m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Messages stuck in pipeline'
+          description: 'More than 10 messages stuck in non-terminal state for >30 seconds.'
+
+      - alert: DLQGrowth
+        expr: rate(moe_dlq_messages_total[15m]) > 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Messages entering dead letter queue'
+          description: 'Retries exhausted; messages moved to DLQ requiring manual intervention.'
+
+      - alert: HighPipelineLatency
+        expr: histogram_quantile(0.95, rate(moe_pipeline_latency_ms_bucket[5m])) > 30000
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'P95 pipeline latency exceeds 30s'
+          description: 'End-to-end message processing latency is degraded.'
+
+      - alert: TrackerServiceDown
+        expr: up{job="tracker-service"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Tracker service is down'
+          description: 'Message observability tracking is offline. Pipeline may continue but drops will be invisible.'
+
+      - alert: GatewayDown
+        expr: up{job="gateway"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Socket gateway is down'
+          description: 'Clients cannot connect. All message flow halted.'
+
+      - alert: FleetHealthCritical
+        expr: moe_fleet_health_score_p50 < 50
+        for: 5m
+        labels:
+          severity: critical
+          priority: P2
+        annotations:
+          summary: 'Fleet message health critically degraded'
+          description: 'Median health score below 50 for 5 minutes. Check /api/v1/health/fleet breakdown.'
+
+      - alert: MassCompleteFailure
+        expr: increase(moe_messages_by_alert_priority{priority="P1"}[5m]) > 10
+        for: 2m
+        labels:
+          severity: critical
+          priority: P1
+        annotations:
+          summary: 'Mass complete message failures (health score = 0)'
+          description: 'More than 10 messages scored 0 in 5 minutes. Immediate investigation required.'
+
+      - alert: FleetHealthDegraded
+        expr: moe_fleet_health_score_p95 < 75
+        for: 15m
+        labels:
+          severity: warning
+          priority: P3
+        annotations:
+          summary: 'Fleet delivery quality regression'
+          description: 'P95 health score below 75 for 15 minutes. Partial delivery or latency issues likely.'

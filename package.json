@@ -1,0 +1,31 @@
+{
+  "name": "message-observability-engine",
+  "version": "1.0.0",
+  "private": true,
+  "description": "End-to-end message tracking and observability for chatbot pipeline",
+  "workspaces": [
+    "shared",
+    "tracker-service",
+    "gateway",
+    "backend"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "dev:tracker`": "npm run dev -w tracker-service",
+    "dev:gateway": "npm run dev -w gateway",
+    "dev:backend": "npm run dev -w backend",
+    "start:tracker": "npm run start -w tracker-service",
+    "start:gateway": "npm run start -w gateway",
+    "start:backend": "npm run start -w backend",
+    "migrate": "node database/migrate.js",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "pg": "^8.14.1",
+    "socket.io-client": "^4.8.1"
+  }
+}

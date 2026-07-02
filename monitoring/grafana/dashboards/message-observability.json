@@ -1,0 +1,195 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "title": "Dropped Messages (Failures Detected)",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "expr": "sum(increase(moe_failures_detected_total[1h]))",
+          "legendFormat": "Failures (1h)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 5 },
+              { "color": "red", "value": 20 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "title": "Delivery Completion Rate",
+      "description": "DELIVERED_TO_CLIENT / expected_chunks",
+      "type": "gauge",
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
+      "targets": [
+        { "expr": "moe_delivery_completion_rate", "legendFormat": "Delivery %" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "yellow", "value": 90 },
+              { "color": "green", "value": 98 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "title": "ACK Completion Rate",
+      "description": "ACK_RECEIVED / expected_chunks",
+      "type": "gauge",
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
+      "targets": [
+        { "expr": "moe_ack_completion_rate", "legendFormat": "ACK %" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "yellow", "value": 90 },
+              { "color": "green", "value": 98 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "title": "Stuck Messages",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
+      "targets": [
+        { "expr": "moe_active_stuck_messages", "legendFormat": "Stuck" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 5 },
+              { "color": "red", "value": 10 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "title": "DLQ Messages",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 6, "x": 24, "y": 0 },
+      "targets": [
+        { "expr": "sum(increase(moe_dlq_messages_total[1h]))", "legendFormat": "DLQ (1h)" }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 1 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "title": "Failure Stage Breakdown",
+      "type": "piechart",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 4 },
+      "targets": [
+        {
+          "expr": "sum by (stage) (increase(moe_failures_by_stage_total[1h]))",
+          "legendFormat": "{{ stage }}"
+        }
+      ]
+    },
+    {
+      "title": "Events Ingested by Status",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
+      "targets": [
+        {
+          "expr": "sum by (status) (rate(moe_events_ingested_total[5m]))",
+          "legendFormat": "{{ status }}"
+        }
+      ]
+    },
+    {
+      "title": "Pipeline Latency (P95 by Stage)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 12 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (stage_from, stage_to, le) (rate(moe_pipeline_latency_ms_bucket[5m])))",
+          "legendFormat": "{{ stage_from }} → {{ stage_to }}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "ms" }
+      }
+    },
+    {
+      "title": "Gateway: Messages Received vs Published",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 12, "x": 0, "y": 20 },
+      "targets": [
+        { "expr": "rate(gateway_messages_received_total[5m])", "legendFormat": "Received" },
+        { "expr": "rate(gateway_messages_published_total[5m])", "legendFormat": "Published" }
+      ]
+    },
+    {
+      "title": "Backend: Processing Duration P95",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 12, "x": 12, "y": 20 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, rate(backend_processing_duration_ms_bucket[5m]))",
+          "legendFormat": "P95 Processing"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "ms" }
+      }
+    },
+    {
+      "title": "Retries & Timeouts",
+      "type": "timeseries",
+      "gridPos": { "h": 6, "w": 24, "x": 0, "y": 26 },
+      "targets": [
+        { "expr": "rate(moe_retries_attempted_total[5m])", "legendFormat": "Retries {{ stage }}" },
+        { "expr": "rate(moe_timeouts_detected_total[5m])", "legendFormat": "Timeouts {{ rule }}" }
+      ]
+    }
+  ],
+  "schemaVersion": 39,
+  "tags": ["observability", "chatbot", "message-tracking"],
+  "templating": { "list": [] },
+  "time": { "from": "now-1h", "to": "now" },
+  "timepicker": {},
+  "timezone": "browser",
+  "title": "Message Observability Pipeline",
+  "uid": "moe-pipeline",
+  "version": 1
+}
